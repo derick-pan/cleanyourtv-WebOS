@@ -26,6 +26,7 @@ nav = [
     { "Picture notifications" = "notifications.md" },
     { "Voice (optional)" = "voice.md" },
     { "Debloat" = "debloat.md" },
+    { "LG's screen saver" = "screensaver.md" },
     { "The manager app" = "manager.md" },
     { "Languages" = "languages.md" },
   ] },
