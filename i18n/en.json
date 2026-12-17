@@ -664,5 +664,7 @@
  "Your M3U playlist and its XMLTV guide. Choose it to set up: a QR code opens a page on your phone where you enter the playlist address and the 6-digit code shown here.": "Your M3U playlist and its XMLTV guide. Choose it to set up: a QR code opens a page on your phone where you enter the playlist address and the 6-digit code shown here.",
  "Your own photos behind Home: uploaded from a phone, or synced from Immich albums. Switch them on in the launcher: Customise > Wallpapers.": "Your own photos behind Home: uploaded from a phone, or synced from Immich albums. Switch them on in the launcher: Customise > Wallpapers.",
  "Your playlist": "Your playlist",
- "Shows": "Shows"
+ "Shows": "Shows",
+ "LG’s screen saver": "LG’s screen saver",
+ "starts it after two quiet minutes on Home, when the TV does not": "starts it after two quiet minutes on Home, when the TV does not"
 }

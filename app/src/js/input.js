@@ -1,4 +1,30 @@
 /* ---------- input: tap OK to open, hold OK for options ---------- */
+
+/* ---------- LG's screen saver over an idle launcher ---------- */
+/* helper/screensaver.js starts LG's screen saver after two quiet minutes on Home, for the times tvpowerd does not. It cannot see the
+   remote, so the launcher reports its keys and pointer moves; without a word from the launcher the service never starts it by itself.
+   One request per five seconds at most: a held direction key sends nothing extra. A Live TV stream counts as use: it is reported every
+   minute while it is on, so the saver does not cover a channel being watched. */
+var seenT = 0;
+function seenActivity() {
+  var now = Date.now();
+  if (now - seenT < 5000) return;
+  seenT = now;
+  try {
+    var x = new XMLHttpRequest();
+    x.open('POST', API + '/api/screensaver/active', true);
+    x.send('{}');
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) seenActivity();
+});
+document.addEventListener('wheel', seenActivity, true);
+setInterval(function () {
+  if (LIVE.on && !document.hidden) seenActivity();
+}, 60000);
+seenActivity();
+
 var lastMove = 0,
   snapT = 0,
   downT = 0,
@@ -103,6 +129,7 @@ function showFor(t) {
 document.addEventListener(
   'mousedown',
   function (ev) {
+    seenActivity();
     wokeClick = document.body.classList.contains('watch');
     if (!wokeClick) return;
     unwatch();
@@ -125,6 +152,7 @@ document.addEventListener(
 document.addEventListener('mousemove', function (ev) {
   var p = [ev.clientX, ev.clientY],
     far = !watchXY || Math.abs(p[0] - watchXY[0]) + Math.abs(p[1] - watchXY[1]) >= 24;
+  if (far) seenActivity();
   if (!document.body.classList.contains('watch')) {
     if (far) {
       watchXY = p;
@@ -138,6 +166,7 @@ document.addEventListener('mousemove', function (ev) {
 
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode;
+  seenActivity();
   if (k === woke && Date.now() - wokeAt < 1500) {
     wokeAt = Date.now();
     e.preventDefault();

@@ -564,6 +564,13 @@ function build() {
       },
     });
     rows.push({
+      label: 'LG\u2019s screen saver',
+      sub: onoff(st.options.lgSaver !== false) + ' \u00B7 starts it after two quiet minutes on Home, when the TV does not',
+      fn: function () {
+        opt({ lgSaver: st.options.lgSaver === false });
+      },
+    });
+    rows.push({
       label: 'Learn the Home key',
       sub: 'optional · ' + (st.keys && st.keys.home ? 'now: ' + st.keys.home : 'not learned'),
       fn: function () {
