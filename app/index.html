@@ -4246,6 +4246,7 @@ var WORLD = (function () {
     props = [],
     drifts = [],
     minis = [],
+    runners = [] /* the ones that go round their routes */,
     parts = [] /* particles on screen */,
     live = null /* the event going on */,
     stillAt = 0 /* the time the hours are at for a screenshot (still), or 0 for the clock's */,
@@ -5324,6 +5325,66 @@ var WORLD = (function () {
   }
   Visitor.prototype = Object.create(Body.prototype);
 
+  /* ---- a route: one that goes round the same legs over and over (the miner and the mine's cart). Each leg it shows its sprite, moves
+     to its place over t seconds (or is there at once) and waits; it can be out of sight (hide: inside the mine) and give off particles.
+     Every route starts its round at the same moment and each leg at a fixed time in it (from the clock, not from the leg before), so
+     routes whose rounds are as long stay in step however long Home is open ---- */
+  function Runner(r) {
+    Body.call(this, 'wo-r');
+    var at = 0;
+    this.r = r;
+    this.starts = r.legs.map(function (l) {
+      var s = at;
+      at += l.t + l.wait;
+      return s;
+    });
+    this.len = at;
+    this.k = 0;
+    this.R = 0;
+  }
+  Runner.prototype = Object.create(Body.prototype);
+  /* a new round from now (t0, the same for every route); still: the first leg's look, standing */
+  Runner.prototype.begin = function (t0, still) {
+    var l = this.r.legs[0];
+    this.R = t0;
+    this.k = 0;
+    this.face = l.face || 1;
+    this.put(l.x, l.y, 0, 0);
+    this.leg(still);
+  };
+  Runner.prototype.leg = function (still) {
+    var r = this.r,
+      k = this.k,
+      l = r.legs[k],
+      R = this.R,
+      self = this;
+    if (l.face) this.face = l.face;
+    if (l.hide || !active(r.when)) this.b.classList.add('wo-g');
+    else this.b.classList.remove('wo-g');
+    this.show(l.s, l.fps, l.once);
+    if (still) return;
+    var d = Math.max(Math.abs(l.x - this.x), Math.abs(l.y - this.y));
+    this.put(l.x, l.y, l.t / rate, Math.max(1, Math.round(d / P)));
+    if (l.fx && !l.hide)
+      every(
+        l.fx.every,
+        function () {
+          emit(l.fx, self.x, self.y, self.face);
+        },
+        function () {
+          return self.k === k && self.R === R && !!self.a.parentNode;
+        }
+      );
+    /* the next leg at its time in the round; after the last, the next round */
+    var next = k + 1 < r.legs.length ? k + 1 : 0,
+      R2 = next ? R : R + (this.len / rate) * 1000;
+    this.after(Math.max(0, (R2 + (this.starts[next] / rate) * 1000 - Date.now()) / 1000), function () {
+      this.k = next;
+      this.R = R2;
+      this.leg();
+    });
+  };
+
   /* ---- events: now and then something happens for a while: its props and drift appear, its spot opens, some are called to it;
      one at a time, each a while (every) after it was last over, when its chance says so. One can follow another (then), and a
      coloured key starts one at once (key) ---- */
@@ -5645,6 +5706,9 @@ var WORLD = (function () {
     document.head.appendChild(kf);
     shadeEl = div('wo-sh', box);
     props = W.props.map(prop);
+    runners = (W.routes || []).map(function (r) {
+      return new Runner(r);
+    });
     drifts = W.drift.map(function (d, i) {
       return drifter(d, i, W.drift.length);
     });
@@ -5668,6 +5732,10 @@ var WORLD = (function () {
       startProp(q);
     });
     place(still);
+    var t0 = Date.now();
+    runners.forEach(function (u) {
+      u.begin(t0, still);
+    });
     if (still) return;
     chatter();
     events();
@@ -5685,6 +5753,7 @@ var WORLD = (function () {
     props = [];
     drifts = [];
     minis = [];
+    runners = [];
     parts = [];
     live = null;
   }

@@ -397,6 +397,73 @@ const SAUCER_BEAM = [0, 1, 2, 3].map(f => {
   saucer(p, f % 3);
   return p;
 });
+// the Token Mine's cart, which rolls now (it was drawn in the backdrop): 19 x 21, its anchor the middle under its wheels, where the
+// backdrop had it. It holds `n` of the heap's glowing tokens (TOKENS, lowest first, so a cart half full holds the first half); `spoke`
+// turns the wheels (a light spot going round the hub, -1: standing), `glint` makes one token flash; `spill` tokens tumble over its
+// right rim (unloading), `pour` fall into it from the left (a crate tipped into it)
+const TOKENS = [
+  [3, 6],
+  [15, 6],
+  [7, 5],
+  [11, 5],
+  [4, 4],
+  [14, 4],
+  [9, 4],
+  [6, 3],
+  [12, 3],
+  [9, 2],
+];
+function cart(n, o) {
+  o = o || {};
+  const p = new Pic(19, 21);
+  p.poly(
+    [
+      [1, 7],
+      [18, 7],
+      [16, 17],
+      [3, 17],
+    ],
+    '#6e6478'
+  );
+  p.hline(1, 18, 7, '#8a8098');
+  if (n < 4) p.hline(2, 17, 8, '#4a4256');
+  p.hline(3, 16, 16, '#4a4256');
+  for (const x of [4, 9, 14]) p.set(x, 11, '#4a4256');
+  TOKENS.slice(0, n).forEach(([x, y]) => {
+    p.rect(x, y, 2, 2, '#ff9a3c');
+    p.set(x, y, '#ffd35a');
+  });
+  if (n >= TOKENS.length) p.set(9, 1, '#fff2b8');
+  if (o.glint !== undefined && n) p.set(TOKENS[o.glint % n][0] + 1, TOKENS[o.glint % n][1], '#fff2b8');
+  for (let i = 0; i < (o.spill || 0); i++) p.set(17 + (i % 2), 4 + i * 2, i % 2 ? '#ffd35a' : '#ff9a3c');
+  for (let i = 0; i < (o.pour || 0); i++) p.set(3 + (i % 2), 1 + i * 2, i % 2 ? '#ffd35a' : '#ff9a3c');
+  for (const cx of [5, 13]) {
+    p.disc(cx + 0.5, 18.5, 2, '#2a2230');
+    const s = o.spoke === undefined || o.spoke < 0 ? 0 : o.spoke % 4;
+    p.set(cx + (s === 1 || s === 2 ? 1 : 0), 18 + (s >= 2 ? 1 : 0), '#625c72');
+  }
+  return p;
+}
+const CART = {
+  full: [0, 4].map(g => cart(10, { glint: g })),
+  half: [cart(5, { glint: 1 })],
+  empty: [cart(0)],
+  rollFull: [0, 1, 2, 3].map(k => cart(10, { spoke: k })),
+  rollEmpty: [0, 1, 2, 3].map(k => cart(0, { spoke: k })),
+  // unloading: the heap goes down as tokens tumble over the right rim
+  dump: [10, 8, 6, 4, 2, 0].map((n, i) => cart(n, { spill: i > 0 && i < 5 ? 3 : 0 })),
+  // a crate tipped in: tokens pour in from the left and the heap grows, to half full and then to full
+  fill: [0, 1, 3, 5].map((n, i) => cart(n, { pour: i < 3 ? 3 : 0 })),
+  fill2: [5, 6, 8, 10].map((n, i) => cart(n, { pour: i < 3 ? 3 : 0, glint: i })),
+};
+// a token tumbling out of the cart towards the forge
+const TOKEN = [0, 1].map(f => {
+  const p = new Pic(2, 2);
+  p.rect(0, 0, 2, 2, '#ff9a3c');
+  p.set(f, 0, '#ffd35a');
+  p.set(1 - f, 1, '#fff2b8');
+  return p;
+});
 // a deer peeking out from behind a bush on the hill, then gone (after clawd-sidekick's)
 const DEER = [];
 for (let k = 0; k < 48; k += 3) {
@@ -792,6 +859,8 @@ module.exports = {
   palPics,
   UFO,
   SAUCER,
+  CART,
+  TOKEN,
   SAUCER_BEAM,
   DEER,
   burst,

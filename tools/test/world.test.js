@@ -203,7 +203,11 @@ const places = s => {
   return out;
 };
 const same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
-const crewOf = b => b.children.filter(c => c.classList.contains('wo-m') && !c.classList.contains('wo-h') && !c.classList.contains('wo-v'));
+const crewOf = b =>
+  b.children.filter(
+    c => c.classList.contains('wo-m') && !c.classList.contains('wo-h') && !c.classList.contains('wo-v') && !c.classList.contains('wo-r')
+  );
+const runnersOf = b => b.children.filter(c => c.classList.contains('wo-r'));
 const minisOf = b => b.children.filter(c => c.classList.contains('wo-h'));
 const propsOf = b => b.children.filter(c => c.classList.contains('wo') && !c.classList.contains('wo-m') && !c.classList.contains('wo-f'));
 const shown = el => el.style.display !== 'none';
@@ -1439,5 +1443,90 @@ run(async () => {
       lifted = lifted || p3.children[0].classList.contains('wo-g') || (xy(p3.style.transform) || [0, 0])[1] < 800;
     });
     ok(!!p3 && !lifted, 'a saucer cut short by another show takes no one');
+  }
+  // routes: one that goes round the same legs over and over (the miner and the mine's cart). Two rounds as long stay in step for an
+  // hour; a leg can be out of sight and give off particles; standing still shows each at its first leg
+  {
+    const rw = made({
+      crew: { count: 0 },
+      spots: [],
+      routes: [
+        {
+          legs: [
+            { x: 100, y: 800, s: 'stand', wait: 5, hide: true, face: 1 },
+            { x: 300, y: 800, s: 'walk', t: 2 },
+            { x: 300, y: 800, s: 'work', wait: 3, fx: { s: 'say-hi', kind: 'pop', every: 0.5 } },
+            { x: 100, y: 800, s: 'walk', t: 2, face: -1 },
+          ],
+        },
+        {
+          legs: [
+            { x: 200, y: 804, s: 'table', wait: 5 },
+            { x: 400, y: 804, s: 'banner', t: 2 },
+            { x: 400, y: 804, s: 'table', wait: 3, once: true },
+            { x: 200, y: 804, s: 'banner', t: 2 },
+          ],
+        },
+        { legs: [{ x: 5, y: 5, s: 'stand', wait: 0.2 }] },
+      ],
+    });
+    ok(rw.routes.length === 2, 'a round shorter than a second is left out');
+    const nm = namer(rw),
+      g = page(91, HALLOWEEN);
+    g.WORLD.apply(rw, 1);
+    g.advance(1);
+    const [a, b] = runnersOf(g.box()),
+      at = el => xy(el.style.transform).join(',') + ':' + nm(el).name + (el.children[0].classList.contains('wo-g') ? ':hidden' : '');
+    ok(!!a && !!b && crewOf(g.box()).length === 0, 'each route goes round as one of its own, none of the crew');
+    ok(at(a) === '100,800:stand:hidden' && at(b) === '200,804:table', 'at first: one out of sight, the other at its first place');
+    g.advance(6000);
+    ok(at(a) === '300,800:walk' && at(b) === '400,804:banner', 'the second leg: both on their way, in step (' + at(a) + ' ' + at(b) + ')');
+    let fx = 0;
+    g.advance(2500, 100, () => {
+      fx = Math.max(fx, g.box().children.filter(c => c.classList.contains('wo-f') && nm(c).name === 'say-hi').length);
+    });
+    ok(at(a) === '300,800:work' && fx > 0, 'it waits there giving off its particles (' + at(a) + ')');
+    // an hour on (300 rounds of 12 seconds) and a second: still in step, each leg at its time in the round
+    g.advance(HALLOWEEN + 1 + 3600000 + 1000 - g.now());
+    ok(at(a) === '100,800:stand:hidden' && at(b) === '200,804:table', 'an hour on, both at the start of a round together');
+    g.advance(5500);
+    ok(at(a) === '300,800:walk' && at(b) === '400,804:banner', 'and on their way together (' + at(a) + ' ' + at(b) + ')');
+    g.advance(4000);
+    const mirrored = el => all(el, 'wo-c').some(c => c.style.transform === 'scaleX(-1)');
+    ok(at(a) === '100,800:walk' && mirrored(a) && !mirrored(b), 'facing back on its way back (face -1); the other keeps its way');
+    // standing still (a screenshot): each at its first leg
+    g.WORLD.still();
+    ok(at(a) === '100,800:stand:hidden' && at(b) === '200,804:table', 'still: each at its first leg');
+  }
+  // the Claude theme: the miner and the mine's cart go round together, the cart parked full where the backdrop had it
+  {
+    const cw = themes.resolve(
+      themes.normalize(JSON.parse(fs.readFileSync(path.join(claudeDir, 'theme.json'), 'utf8')), 'claude', null, claudeDir)
+    ).world;
+    const rounds = cw.routes.map(r => Math.round(r.legs.reduce((x, l) => x + l.t + l.wait, 0) * 10) / 10);
+    ok(
+      cw.routes.length === 2 && rounds[0] === rounds[1],
+      'Clawd World: the miner and the cart, rounds as long (' + rounds.join(', ') + ' s)'
+    );
+    const nm = namer(cw),
+      g = page(92, HALLOWEEN);
+    g.WORLD.apply(cw, 1);
+    g.advance(1);
+    const [miner, cart] = runnersOf(g.box());
+    ok(nm(cart).name === 'cart-full' && xy(cart.style.transform).join() === '190,895', 'the cart stands full on the rails by the mine');
+    ok(miner.children[0].classList.contains('wo-g'), 'the miner is in the mine');
+    const seen = [];
+    g.advance(52000, 200, () => {
+      const n = nm(miner).name + '/' + nm(cart).name;
+      if (seen[seen.length - 1] !== n) seen.push(n);
+    });
+    ok(
+      seen.indexOf('miner-push/cart-roll-full') >= 0 &&
+        seen.indexOf('miner-wipe/cart-dump') >= 0 &&
+        seen.indexOf('miner-pull/cart-roll-empty') >= 0 &&
+        seen.indexOf('miner-tip/cart-fill') >= 0 &&
+        seen.indexOf('miner-tip/cart-fill2') >= 0,
+      'out of the mine, the cart pushed, unloaded, pulled back and filled crate by crate (' + seen.join(' ') + ')'
+    );
   }
 });

@@ -715,6 +715,36 @@ run(async () => {
     [0.001, 1.5, 0, -5, 'x', 999].map(watchOf).join() === '1,1.5,0,0,0,120',
     'watch mode: minutes, at least one (a minute and a half is fine); 0, below or not a number is off'
   );
+  // routes: each leg clamped, a leg without a sprite left out, a route whose round is under a second left out, at most six
+  const routesOf = r =>
+    themeMod.resolve(
+      themeMod.normalize(
+        { world: { file: 'clawd.png', sprites: { cap: [0, 0, 8, 8, 2] }, routes: r } },
+        'claude',
+        null,
+        path.join(tdir, 'claude')
+      )
+    ).world.routes;
+  const rr = routesOf([
+    {
+      when: { h: [6, 22] },
+      legs: [
+        { x: -9999, y: 9999, s: 'cap', fps: 99, t: -5, wait: 1e9, face: 3, once: 1, hide: true, fx: { s: 'cap', kind: 'pop' } },
+        { x: 10, y: 10, s: 'nope', t: 5 },
+      ],
+    },
+    { legs: [{ x: 0, y: 0, s: 'cap', wait: 0.5 }] },
+    { legs: 'no' },
+  ]);
+  ok(
+    rr.length === 1 &&
+      JSON.stringify(rr[0].legs) ===
+        '[{"x":-400,"y":1280,"s":"cap","fps":30,"t":0,"wait":3600,"face":0,"once":false,"hide":true,' +
+          '"fx":{"s":"cap","kind":"pop","every":2,"dx":0,"dy":0}}]' &&
+      JSON.stringify(rr[0].when) === '{"h":[6,22],"d":null,"w":null,"near":null}' &&
+      routesOf(new Array(9).fill({ legs: [{ s: 'cap', wait: 2 }] })).length === 6,
+    'routes: legs clamped, a leg without a sprite and a round under a second left out, six at most'
+  );
   // an event's visitor that perches, and a show's name for the menu: clamped, no line breaks, at most 24 letters
   const ev0 = wr.events[0];
   ok(

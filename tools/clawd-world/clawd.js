@@ -102,6 +102,12 @@ const HATS = {
     ],
     key: { w: '#f6f1ea', p: '#f4a7bb' },
   },
+  // the miner's hard hat, its lamp at the front (the way it faces)
+  miner: {
+    top: -3,
+    rows: ['.....hhhhhh.....', '....hhhhhhhhLl..', '..dddddddddddd..'],
+    key: { h: '#E8B730', d: '#B88A16', L: '#FFF6C8', l: '#FFD86B' },
+  },
   headphones: {
     top: -2,
     rows: ['...dddddddddd...', '..d..........d..', '................', '.rr..........rr.', '.rr..........rr.'],
@@ -646,6 +652,55 @@ const DO = {
       }
     },
   },
+  // the miner of the Token Mine (a route, not one of the crew): out of the mine, the cart pushed to the end of the rails and unloaded,
+  // pulled back, and crates of tokens brought out to fill it again; the lamp on the hard hat lights the way
+  miner: { ticks: 8, hat: 'miner', pose: k => ({ eyes: k === 6 ? 'blink' : 'open', look: 1 }), props: lamp },
+  'miner-walk': { ticks: 4, hat: 'miner', pose: k => ({ legs: k % 4 < 2 ? 'a' : 'b', bob: k % 4 < 2 ? 0 : 1, look: 1 }), props: lamp },
+  // pushing the cart in front of it: the front arm on the cart, straining
+  'miner-push': {
+    ticks: 4,
+    hat: 'miner',
+    pose: k => ({ legs: k % 4 < 2 ? 'a' : 'b', look: 1, eyes: k % 4 === 3 ? 'closed' : 'open', armR: 'fwd', armL: 'low' }),
+    props: lamp,
+  },
+  // pulling it back behind it (drawn facing right: the back arm reaches behind; the route turns it round)
+  'miner-pull': {
+    ticks: 4,
+    hat: 'miner',
+    pose: k => ({ legs: k % 4 < 2 ? 'a' : 'b', look: 1, eyes: k % 4 === 1 ? 'closed' : 'open', armL: 'fwd', armR: 'low' }),
+    props: lamp,
+  },
+  // a job done: a wipe of the brow, a drop of sweat flying off
+  'miner-wipe': {
+    ticks: 8,
+    hat: 'miner',
+    pose: k => ({ eyes: k % 8 < 4 ? 'happy' : 'open', look: 1, armR: k % 4 < 2 ? 'up' : 'mid' }),
+    props: (g, x, y, k) => {
+      lamp(g, x, y);
+      if (k % 8 >= 2 && k % 8 < 5) px(g, x + 16 + (k % 8) - 2, y - 2 + (k % 8) - 2, C.sweat);
+    },
+  },
+  // a crate of tokens held out in front, walking
+  'miner-carry': {
+    ticks: 4,
+    hat: 'miner',
+    pose: k => ({ legs: k % 4 < 2 ? 'a' : 'b', bob: k % 4 < 2 ? 0 : 1, look: 1, armR: 'fwd', eyes: 'up' }),
+    props: (g, x, y) => {
+      lamp(g, x, y);
+      crate(g, x + 13, y + 2, 0);
+    },
+  },
+  // tipping the crate into the cart (played once): up, over, poured out, and empty-handed
+  'miner-tip': {
+    ticks: 4,
+    once: true,
+    hat: 'miner',
+    pose: k => ({ look: 1, armR: k < 3 ? 'up' : 'mid', eyes: k < 3 ? 'up' : 'happy' }),
+    props: (g, x, y, k) => {
+      lamp(g, x, y);
+      if (k < 3) crate(g, x + 13 + k, y - 1 - k, k);
+    },
+  },
   // burrowing into the sand (played once), and popping out again (the same backwards)
   dig: { ticks: 6, once: true, pose: () => ({ eyes: 'wide' }) },
   // carrying a crate of tokens from the mine, walking
@@ -665,6 +720,30 @@ const DO = {
     },
   },
 };
+// the light of the miner's lamp: a faint fan in front of the hard hat
+function lamp(g, x, y) {
+  for (let i = 0; i < 4; i++) {
+    const a = 90 - i * 22;
+    px(g, x + 14 + i, y - 2, [255, 236, 160, a]);
+    if (i > 0) {
+      px(g, x + 14 + i, y - 3, [255, 236, 160, a / 2]);
+      px(g, x + 14 + i, y - 1, [255, 236, 160, a / 2]);
+    }
+  }
+}
+// a crate of glowing tokens at x, y (its top left), tipped over the right `tip` steps: the tokens pour out of its right side
+function crate(g, x, y, tip) {
+  rect(g, x, y + tip, 7, 4, C.brown);
+  rect(g, x, y + tip, 7, 1, C.woodLight);
+  if (tip < 2)
+    for (const [dx, c] of [
+      [1, C.orange],
+      [3, C.yellow],
+      [5, C.orange],
+    ])
+      px(g, x + dx, y + tip - 1, c);
+  for (let i = 0; i < tip * 2; i++) px(g, x + 7 + (i % 2), y + 1 + i * 2, i % 2 ? C.yellow : C.orange);
+}
 function rope(k) {
   const p = k % 8;
   return p === 7 || p <= 1 ? 'up' : p === 2 || p === 6 ? 'mid' : 'low';

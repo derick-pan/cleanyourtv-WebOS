@@ -482,6 +482,7 @@ function slots(list) {
 //    props: [{s, x, y, fps, pulse, bob, front, under, rest, fx, when, fade, pan: [px, seconds], gust, play: {s, every, fps}, phase}],
 //    drift: [{s, y, speed, dir, fps, bob, when, fade, perch: {x, y, s, fps, time: [min, max], fx, take: {s, fps, time, back, dazed, say}}}],
 //    herds: [{count, area: [x0, y0, x1, y1], stand, walk, acts: [names], speed, fx, when}],
+//    routes: [{when, legs: [{x, y, s, fps, t, wait, face, once, hide, fx}]}],
 //    events: [{every: [min, max], time: [min, max], chance, call, spot, props, drift, when, then, key, title}],
 //    shade: [{color, alpha, when}],
 //    weather: [{name, w, when}], wind: [{every: [min, max], speed, dir, fps, fx, when}] (or one)}
@@ -498,6 +499,8 @@ const SPRITE = /^[a-z][a-z0-9-]{0,23}$/,
   MAX_PROPS = 160,
   MAX_DRIFT = 24,
   MAX_HERDS = 8,
+  MAX_ROUTES = 6,
+  MAX_LEGS = 32,
   MAX_EVENTS = 32,
   NAME = /^[a-z][a-z0-9-]{0,15}$/,
   KEYS = ['red', 'green', 'yellow', 'blue'],
@@ -706,6 +709,29 @@ function world(o) {
   const drift = list(o.drift, MAX_DRIFT)
     .map(drifter)
     .filter(d => d.s);
+  // routes: one that goes round the same legs over and over (the miner and the mine's cart). Each leg shows sprite s at fps (once:
+  // played once), faces face (1, -1; 0 keeps), moves to x, y over t seconds (0: is there at once), then waits; hide: out of sight
+  // (inside the mine); fx while it lasts. Every route starts its round together and each leg at a fixed time in it, so routes whose
+  // rounds are as long stay in step. A round shorter than a second is left out
+  const routes = list(o.routes, MAX_ROUTES)
+    .map(r => ({
+      when: when(r.when),
+      legs: list(r.legs, MAX_LEGS)
+        .map(l => ({
+          x: X(l.x),
+          y: Y(l.y),
+          s: sp(l.s),
+          fps: num(l.fps, 0.2, 30, 6),
+          t: num(l.t, 0, 600, 0),
+          wait: num(l.wait, 0, 3600, 0),
+          face: l.face === -1 || l.face === 1 ? l.face : 0,
+          once: l.once === true,
+          hide: l.hide === true,
+          fx: fx(l.fx),
+        }))
+        .filter(l => l.s),
+    }))
+    .filter(r => r.legs.reduce((a, l) => a + l.t + l.wait, 0) >= 1);
   // herds: little ones that wander about an area, hop, play and keep each other company
   const herds = list(o.herds, MAX_HERDS)
     .map(e => {
@@ -779,6 +805,7 @@ function world(o) {
     props,
     drift,
     herds,
+    routes,
     events,
     shade,
     wind,
