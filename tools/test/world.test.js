@@ -230,6 +230,7 @@ function made(o) {
     'name-a': [100, 110, 12, 9, 1, 3, 9],
     'name-b': [100, 120, 12, 9, 1, 3, 9],
     perched: [100, 130, 16, 16, 4, 8, 16],
+    beam: [100, 150, 20, 40, 4, 10, 8],
   };
   const crew = Object.assign(
       { count: 2, speed: 80, stand: 'stand', walk: 'walk', climb: 'climb', wave: 'wave', wait: 'wait', lane: [820, 0, 1920] },
@@ -1303,5 +1304,140 @@ run(async () => {
       'a visitor flies in from its edge, perches doing its own thing, then flies on and out (' + track.join(' ') + ')'
     );
     ok(fx > 0, 'and gives off its particles while it perches');
+  }
+  // a visitor that takes one of the crew (a flying saucer, perch.take): it hovers over the one standing outdoors nearest its perch,
+  // its sprite reaching down to their feet; they rise into it and are gone, it speeds off and up, and a while later they walk back in
+  // along the street, dazed. Nobody upstairs is taken, and a saucer cut short lets its catch go.
+  {
+    const abduct = (spots, extra) =>
+      made({
+        crew: { count: spots.length },
+        spots: spots.map(p => ({ x: p[0], y: p[1], act: 'work', time: [600, 600] })),
+        events: [
+          {
+            chance: 0,
+            key: 'green',
+            title: 'UFO',
+            time: [40, 40],
+            drift: [
+              {
+                s: 'mini',
+                y: 300,
+                speed: 400,
+                fps: 4,
+                perch: {
+                  x: 1100,
+                  y: 500,
+                  s: 'beam',
+                  fps: 8,
+                  time: [5, 5],
+                  take: { s: 'play', fps: 10, time: 3, back: [20, 20], dazed: 'wait', say: 'say-hi' },
+                },
+              },
+            ],
+          },
+        ].concat(extra || []),
+      });
+    const tw = abduct([
+      [500, 900],
+      [1200, 900],
+      [900, 500],
+    ]);
+    const nm = namer(tw),
+      g = page(83, HALLOWEEN);
+    g.WORLD.apply(tw, 1);
+    g.advance(1);
+    const box = g.box(),
+      at = el => xy(el.style.transform),
+      who = x => crewOf(box).filter(m => same(at(m), x))[0],
+      prey = who([1200, 900]),
+      other = who([500, 900]),
+      up = who([900, 500]);
+    ok(!!prey && !!other && !!up, 'three at their spots: two in the street, one upstairs');
+    const v = () => box.children.filter(c => c.classList.contains('wo-v'))[0];
+    ok(g.WORLD.key('green') === 40, 'the green key starts the saucer');
+    const vt = [],
+      pt = [];
+    let gone = false,
+      bubble = '';
+    g.advance(60000, 100, () => {
+      const e = v(),
+        now = e ? at(e).join(',') + ':' + nm(e).name : 'gone';
+      if (vt[vt.length - 1] !== now) vt.push(now);
+      const p = at(prey).join(',') + ':' + nm(prey).name + (prey.children[0].classList.contains('wo-g') ? ':hidden' : '');
+      if (pt[pt.length - 1] !== p) pt.push(p);
+      gone = gone || prey.children[0].classList.contains('wo-g');
+      const q = prey.children.filter(c => c.className === 'wo-q')[0];
+      if (q && q.style.animation) bubble = nm(q).name;
+    });
+    // the beam is 40 - 8 = 32 art pixels (128 px) below its anchor: it hovers at 900 - 128
+    ok(
+      vt.indexOf('1200,772:beam') >= 0,
+      'the saucer hovers over the one nearest its perch, its beam down to their feet (' + vt.join(' ') + ')'
+    );
+    ok(/^1200,768:play/.test(pt.filter(x => /^1200,768/.test(x))[0] || ''), 'they rise into it, in a panic (' + pt.join(' ') + ')');
+    ok(gone, 'and are gone, behind the saucer');
+    const leave = vt.filter(x => /^\d+,140:mini$/.test(x) && +x.split(',')[0] > 1920);
+    ok(leave.length === 1 && vt[vt.length - 1] === 'gone', 'then it speeds off and up, out at the other side (' + vt.join(' ') + ')');
+    ok(
+      pt.some(x => /^-80,820:/.test(x)),
+      'twenty seconds later they come back in from the left along the street'
+    );
+    ok(pt.some(x => /:wait$/.test(x)) && bubble === 'say-hi', 'dazed, saying what they say (' + bubble + ')');
+    ok(same(at(other), [500, 900]) && same(at(up), [900, 500]), 'the others stay at their spots');
+    g.advance(120000);
+    ok(!at(prey) || at(prey)[1] !== 768, 'and the one taken goes about its business again');
+
+    // one out in the open is taken before a nearer one in a ground-floor room (the beam would go through the ceiling)
+    const tw4 = abduct([
+        [1100, 790],
+        [1600, 900],
+      ]),
+      g4 = page(86, HALLOWEEN);
+    g4.WORLD.apply(tw4, 1);
+    g4.advance(1);
+    g4.WORLD.key('green');
+    const vt4 = [];
+    g4.advance(20000, 100, () => {
+      const e = g4.box().children.filter(c => c.classList.contains('wo-v'))[0],
+        now = e ? xy(e.style.transform).join(',') : 'gone';
+      if (vt4[vt4.length - 1] !== now) vt4.push(now);
+    });
+    ok(vt4.indexOf('1600,772') >= 0, 'it takes one out in the open before a nearer one indoors (' + vt4.join(' ') + ')');
+
+    // only upstairs: nobody is taken, it perches where its perch says
+    const tw2 = abduct([[900, 500]]),
+      g2 = page(84, HALLOWEEN);
+    g2.WORLD.apply(tw2, 1);
+    g2.advance(1);
+    g2.WORLD.key('green');
+    const vt2 = [];
+    g2.advance(30000, 100, () => {
+      const e = g2.box().children.filter(c => c.classList.contains('wo-v'))[0],
+        now = e ? xy(e.style.transform).join(',') : 'gone';
+      if (vt2[vt2.length - 1] !== now) vt2.push(now);
+    });
+    ok(vt2.indexOf('1100,500') >= 0, 'with nobody outdoors it hovers at its perch and takes no one (' + vt2.join(' ') + ')');
+
+    // cut short by another show before it is there: the one it came for is let go
+    const tw3 = abduct(
+        [
+          [1700, 900],
+          [300, 900],
+        ],
+        [{ chance: 0, key: 'red', title: 'Other', time: [30, 30] }]
+      ),
+      g3 = page(85, HALLOWEEN);
+    g3.WORLD.apply(tw3, 1);
+    g3.advance(1);
+    const p3 = crewOf(g3.box()).filter(m => same(xy(m.style.transform), [1700, 900]))[0];
+    g3.WORLD.key('green');
+    g3.advance(500);
+    g3.WORLD.key('red');
+    let lifted = false;
+    g3.advance(30000, 100, () => {
+      lifted = lifted || p3.children[0].classList.contains('wo-g') || (xy(p3.style.transform) || [0, 0])[1] < 800;
+    });
+    ok(!!p3 && !lifted, 'a saucer cut short by another show takes no one');
   }
 });

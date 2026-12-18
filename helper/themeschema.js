@@ -480,7 +480,7 @@ function slots(list) {
 //    spots: [{x, y, act, acts: [names], fps, face, time: [min, max], n, gap, path: [[x, y, climb]], via: [x, y], inside, back, carry,
 //             w, fx, say, show: [props], group, tag, when}],
 //    props: [{s, x, y, fps, pulse, bob, front, under, rest, fx, when, fade, pan: [px, seconds], gust, play: {s, every, fps}, phase}],
-//    drift: [{s, y, speed, dir, fps, bob, when, fade, perch: {x, y, s, fps, time: [min, max], fx}}],
+//    drift: [{s, y, speed, dir, fps, bob, when, fade, perch: {x, y, s, fps, time: [min, max], fx, take: {s, fps, time, back, dazed, say}}}],
 //    herds: [{count, area: [x0, y0, x1, y1], stand, walk, acts: [names], speed, fx, when}],
 //    events: [{every: [min, max], time: [min, max], chance, call, spot, props, drift, when, then, key, title}],
 //    shade: [{color, alpha, when}],
@@ -683,6 +683,19 @@ function world(o) {
           fps: num(e.perch.fps, 0.2, 30, 6),
           time: range(e.perch.time, 1, 120, 6, 10),
           fx: fx(e.perch.fx),
+          // it takes one of the crew (a flying saucer): it hovers over the one standing outdoors nearest x instead (its sprite s
+          // reaching down to their feet), who shows sprite s at fps, rises into it over time seconds and is gone; back [min, max]
+          // seconds later they walk back in along the street, show dazed and say say (a bubble)
+          take: obj(e.perch.take)
+            ? {
+                s: sp(e.perch.take.s),
+                fps: num(e.perch.take.fps, 0.2, 30, 8),
+                time: num(e.perch.take.time, 1, 20, 3),
+                back: range(e.perch.take.back, 1, 600, 10, 20),
+                dazed: sp(e.perch.take.dazed),
+                say: sp(e.perch.take.say),
+              }
+            : null,
         }
       : null,
   });

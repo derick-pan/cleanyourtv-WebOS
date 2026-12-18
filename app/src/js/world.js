@@ -602,6 +602,7 @@ var WORLD = (function () {
     this.last = null;
     this.legs = [];
     this.busy = false /* at its spot, doing what the spot says */;
+    this.taken = false /* a visitor (perch.take) has it */;
   }
   Member.prototype = Object.create(Body.prototype);
   /* its look now: the hat of a holiday (crew.hats), or the holiday's hats in turn (one each, round the crew) */
@@ -831,12 +832,85 @@ var WORLD = (function () {
   /* Home is back, or an app opens: a wave and a hello (crew.hello), then back to what it was doing */
   Member.prototype.wave = function () {
     var s = this.spot;
-    if (!W.crew.wave || !s || s.inside || s.meet) return;
+    if (!W.crew.wave || !s || s.inside || s.meet || this.taken) return;
     this.show(W.crew.wave, 6);
     if (W.crew.hello.length) this.say(pick(W.crew.hello));
     this.after(2.4 / rate, function () {
       doing(this, s);
       this.after(stay(s), this.next);
+    });
+  };
+  /* ---- taken by a visitor (perch.take, a flying saucer) ---- */
+  /* the one it takes: standing at a spot of its own out in the open (the street, the meadow), else in a ground-floor room; not inside,
+     in a chat or at an event's spot, not too near the edges; the nearest to x. None when nobody is */
+  function prey(x) {
+    var ln = W.crew.lane,
+      out = ln ? ln[0] - 3 * P : 0,
+      low = ln ? ln[0] - 12 * P : 0,
+      best = null,
+      rank = function (m) {
+        return (m.y >= out ? 0 : 1e5) + Math.abs(m.x - x);
+      };
+    crew.forEach(function (m) {
+      var s = m.spot;
+      if (m.taken || !m.busy || !s || s.inside || s.meet || s.event || m.y < low || m.x < 150 || m.x > 1770) return;
+      if (!best || rank(m) < rank(best)) best = m;
+    });
+    return best;
+  }
+  /* it stays where it is, doing what it does, until the visitor is over it (its next step is off) */
+  Member.prototype.hold = function () {
+    this.taken = true;
+    this.q++;
+  };
+  /* the visitor let it go before it was over it (cut short): back to its business */
+  Member.prototype.free = function () {
+    if (!this.taken) return;
+    this.taken = false;
+    this.after(rnd(1, 3) / rate, this.next);
+  };
+  /* in the beam: it shows t.s, rises to y (just under the visitor, which hides it) over t.time seconds and fades on the way in; after
+     t.back seconds it walks back in along the street (home) */
+  Member.prototype.lift = function (y, t) {
+    this.leave();
+    this.spot = null;
+    this.busy = true; /* nothing calls it, and the focus does not make it hop */
+    this.a.style.zIndex = String(100 + Math.round(y / 4)); /* behind the light from now on */
+    this.show(t.s || W.crew.stand, t.fps);
+    this.after(0.9 / rate, function () {
+      var d = this.y - y,
+        up = t.time / rate;
+      this.put(this.x, y, up, Math.max(1, Math.round(d / P)));
+      this.after(up * 0.7, function () {
+        this.b.classList.add('wo-g');
+        this.after(up * 0.3 + 0.5, function () {
+          this.o.strip.style.animation = 'none';
+          this.after(rnd(t.back[0], t.back[1]) / rate, function () {
+            this.home(t);
+          });
+        });
+      });
+    });
+    return 0.9 / rate + t.time / rate;
+  };
+  /* back from the visitor: in from the left along the street, a while dazed (t.dazed, a bubble t.say), then about its business */
+  Member.prototype.home = function (t) {
+    var ln = W.crew.lane,
+      y = ln ? ln[0] : 900,
+      x0 = ln ? Math.min(ln[1], -20 * P) : -20 * P,
+      x1 = ln ? rnd(Math.max(ln[1], 200), Math.min(ln[2], 900)) : rnd(200, 900);
+    this.taken = false;
+    this.busy = false;
+    this.face = 1;
+    this.put(x0, y, 0, 0);
+    this.b.classList.remove('wo-g');
+    this.after(0.1, function () {
+      this.after(this.walk(Math.round(x1 / P) * P, y, W.crew.speed, W.crew.walk, (8 * W.crew.speed) / 60), function () {
+        if (t.dazed) this.show(t.dazed, 6);
+        else this.show(W.crew.stand, 4);
+        if (t.say) this.say(t.say);
+        this.after(3.5 / rate, this.next);
+      });
     });
   };
   /* two of them meet in the street: each walks to its side of the middle, and when both are there they talk in turn */
@@ -891,7 +965,7 @@ var WORLD = (function () {
     later(
       function () {
         var free = crew.filter(function (m) {
-          return m.busy && m.spot && !m.spot.inside && !m.spot.meet && !m.spot.event;
+          return m.busy && m.spot && !m.spot.inside && !m.spot.meet && !m.spot.event && !m.taken;
         });
         if (free.length >= 2) {
           var a = pick(free);
@@ -962,24 +1036,49 @@ var WORLD = (function () {
   }
 
   /* ---- a visitor of an event that lands on its way (a drift with a perch): it flies in from its edge to the perch, stays a while doing
-     what the perch says (its sprite, its particles), then flies on and out at the other side ---- */
+     what the perch says (its sprite, its particles), then flies on and out at the other side. One that takes someone (perch.take, a
+     flying saucer) hovers over the one standing outdoors nearest its perch instead, its sprite (the beam) reaching down to their feet;
+     they rise into it and are gone, and it speeds off and up ---- */
   function Visitor(d) {
     Body.call(this, 'wo-v');
     var s = W.sprites[d.s],
       p = d.perch,
+      t = p.take,
       off = (s[2] - s[5]) * P + 4 * P,
       dir = d.dir < 0 ? -1 : 1,
-      out = dir > 0 ? 1920 + off : -off;
+      out = dir > 0 ? 1920 + off : -off,
+      px = p.x,
+      py = p.y,
+      m = t ? prey(p.x) : null;
+    if (m) {
+      m.hold();
+      px = m.x;
+      py = m.y - (W.sprites[p.s][3] - W.sprites[p.s][6]) * P;
+    }
     this.d = d;
     this.face = dir;
     this.put(dir > 0 ? -off : 1920 + off, d.y, 0, 0);
+    /* on and out at the other side; one that took someone is off fast and climbing */
+    var leave = function () {
+      if (d.bob) this.b.style.animation = bob(d.bob);
+      this.face = dir;
+      this.after(this.walk(out, m ? Math.max(5 * P, d.y - 40 * P) : d.y, m ? d.speed * 2.5 : d.speed, d.s, d.fps), function () {
+        drop(this.a);
+      });
+    };
     /* a moment after it is in place, so its flight starts from there */
     this.after(0.1, function () {
       if (d.bob) this.b.style.animation = bob(d.bob);
-      this.after(this.walk(p.x, p.y, d.speed, d.s, d.fps), function () {
+      this.after(this.walk(px, py, d.speed, d.s, d.fps), function () {
+        /* gone before it got there (its event was cut short): the one it came for goes back to its business */
+        if (!this.a.parentNode) {
+          if (m) m.free();
+          return;
+        }
+        if (m && !m.taken) m = null;
         this.b.style.animation = '';
         /* perched, it turns to the middle of the screen (towards the village) */
-        this.face = p.x < 960 ? 1 : -1;
+        this.face = px < 960 ? 1 : -1;
         this.show(p.s, p.fps);
         var self = this,
           on = true;
@@ -993,13 +1092,16 @@ var WORLD = (function () {
               return on && !!self.a.parentNode;
             }
           );
-        this.after(rnd(p.time[0], p.time[1]) / rate, function () {
-          on = false;
-          if (d.bob) this.b.style.animation = bob(d.bob);
-          this.face = dir;
-          this.after(this.walk(out, d.y, d.speed, d.s, d.fps), function () {
-            drop(this.a);
+        if (!m)
+          return this.after(rnd(p.time[0], p.time[1]) / rate, function () {
+            on = false;
+            leave.call(this);
           });
+        /* the beam: up they go, just under it (it hides them); then it closes (its own sprite again) and it is off */
+        this.after(m.lift(py - P, t) + 0.1 / rate, function () {
+          on = false;
+          this.show(d.s, d.fps);
+          this.after(0.6 / rate, leave);
         });
       });
     });
@@ -1054,7 +1156,7 @@ var WORLD = (function () {
          when they are free (pick) */
       var called = crew
         .filter(function (m) {
-          return m.busy && m.spot && !m.spot.inside && !m.spot.meet;
+          return m.busy && m.spot && !m.spot.inside && !m.spot.meet && !m.taken;
         })
         .sort(function (a, b) {
           return Math.abs(a.x - s.x) - Math.abs(b.x - s.x);
@@ -1256,6 +1358,7 @@ var WORLD = (function () {
     for (i = 0; i < crew.length; i++) {
       m = crew[i];
       m.q++;
+      m.taken = false;
       m.b.classList.remove('wo-g');
       m.b.style.animation = '';
       if (m.bub) m.bub.style.animation = '';

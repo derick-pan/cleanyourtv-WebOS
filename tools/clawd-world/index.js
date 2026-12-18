@@ -124,6 +124,8 @@ for (const pal of ['cat', 'owl', 'crab']) {
 }
 // visitors, weather, the year's decorations
 add('ufo', T.UFO, { ay: 4 });
+add('saucer', T.SAUCER, { ay: 9 });
+add('saucer-beam', T.SAUCER_BEAM, { ay: 9 });
 add('deer', T.DEER);
 add('fw-a', T.burst('#F5C542', '#E5484D'));
 add('fw-b', T.burst('#8ECDF5', '#A98BF5'));
@@ -715,9 +717,9 @@ const events = [
     when: { h: [9, 23] },
     spot: spot(92, G.stage[2], { n: 3, gap: S(17), acts: ['clap', 'juggle', 'clap'], fps: 8, time: [600, 600] }),
   },
-  // a shower: rain clouds, rain, and everyone runs inside (often on a day of rain, and on any day by the green key); after it, by
-  // day, a rainbow
-  SHOWER({ every: [90, 300], when: { w: ['rain'] }, key: 'green', title: 'Rain shower' }),
+  // a shower: rain clouds, rain, and everyone runs inside (often on a day of rain, and from the Shows menu); after it, by day, a
+  // rainbow
+  SHOWER({ every: [90, 300], when: { w: ['rain'] }, title: 'Rain shower' }),
   // a flying saucer at night, and a crowd pointing at it
   {
     every: [900, 2400],
@@ -1003,6 +1005,37 @@ const events = [
     call: 5,
     props: [30, 90, 150, 210, 270, 330].map(x => prop('emitter', x, 112, { fx: { s: 'flake', kind: 'fall', every: 0.5, dx: 0, dy: 0 } })),
     spot: spot(MEADOW[0], MEADOW[1], { n: 5, gap: S(18), acts: ['love', 'cheer', 'love', 'cheer', 'love'], fps: 8, time: [600, 600] }),
+  },
+  // the green key: two flying saucers come. The big one hovers over a Clawd standing outdoors and beams them up while a crowd in the
+  // meadow panics, then it speeds off and up; the small one keeps watch over the forge. A while later the one taken walks back in
+  // along the street, dizzy and puzzled
+  {
+    every: [600, 600],
+    chance: 0,
+    key: 'green',
+    title: 'UFO abduction',
+    time: [20, 22],
+    call: 3,
+    drift: [
+      {
+        s: 'saucer',
+        y: S(70),
+        speed: 260,
+        dir: 1,
+        fps: 6,
+        bob: 1,
+        perch: {
+          x: S(200),
+          y: S(150),
+          s: 'saucer-beam',
+          fps: 8,
+          time: [6, 6],
+          take: { s: 'panic', fps: 10, time: 3.2, back: [15, 25], dazed: 'dizzy', say: 'say-ask' },
+        },
+      },
+      { s: 'saucer', y: S(55), speed: 220, dir: -1, fps: 6, bob: 2, perch: { x: S(70), y: S(92), s: 'saucer', fps: 8, time: [6, 7] } },
+    ],
+    spot: spot(MEADOW[0], MEADOW[1] + 3, { n: 3, gap: S(22), acts: ['panic', 'ask', 'panic'], fps: 8, time: [600, 600] }),
   },
   // after a shower (by day): a rainbow behind the village
   {
