@@ -126,13 +126,24 @@ for (const pal of ['cat', 'owl', 'crab']) {
 add('ufo', T.UFO, { ay: 4 });
 add('saucer', T.SAUCER, { ay: 9 });
 add('saucer-beam', T.SAUCER_BEAM, { ay: 9 });
+// the Token Mine's miner (in a hard hat with a lamp) and its cart, which roll and fill and empty; the tokens it unloads
+for (const n of ['miner', 'miner-walk', 'miner-push', 'miner-pull', 'miner-wipe', 'miner-carry', 'miner-tip']) crew(n, 1, false);
+add('cart-full', T.CART.full, { ay: 21 });
+add('cart-half', T.CART.half, { ay: 21 });
+add('cart-empty', T.CART.empty, { ay: 21 });
+add('cart-roll-full', T.CART.rollFull, { ay: 21 });
+add('cart-roll-empty', T.CART.rollEmpty, { ay: 21 });
+add('cart-dump', T.CART.dump, { ay: 21 });
+add('cart-fill', T.CART.fill, { ay: 21 });
+add('cart-fill2', T.CART.fill2, { ay: 21 });
+add('token', T.TOKEN);
 add('deer', T.DEER);
 add('fw-a', T.burst('#F5C542', '#E5484D'));
 add('fw-b', T.burst('#8ECDF5', '#A98BF5'));
 add('fw-c', T.burst('#6EE7A0', '#F6A5B8'));
 add('raincloud', T.RAINCLOUD);
 add('drop', [['c', 'c', 'C']]);
-add('flake', T.FLAKE);
+add('flake', T.FLAKE, { pal: { W: '#e3e8ee' } });
 add('leaf', T.LEAF, { pal: { o: '#E07B2E', y: '#E8B33A' } });
 add('petal', T.PETAL, { pal: { p: '#F6B6C8' } });
 add('confetti', T.CONFETTI, { pal: { r: '#E5484D', y: '#F5C542', b: '#4D8DF6', g: '#4CB363' } });
@@ -1053,6 +1064,54 @@ events.forEach(e => {
     e.then = events.length - 1;
   }
 });
+// the Token Mine at work, a round of about 51 seconds: the miner steps out of the mine, pushes the full cart along the rails to near
+// their end and wipes their brow while it unloads (its tokens tumble off towards the forge), pulls it back and goes in; then brings two
+// crates of tokens out and tips them in, and the cart is full again. Two routes in step: [x, y (art pixels), sprite, seconds moving,
+// seconds waiting, more]
+const MINE = { mouth: 17, out: 22, park: 38, end: 52, cart: 179, feet: 180 };
+const leg = (x, y, s, t, wait, o) => Object.assign({ x: S(x), y: S(y), s, t, wait }, o || {});
+const M = MINE,
+  push = M.park - M.out; // the miner stands this far left of the cart's middle, a hand on it
+const routes = [
+  {
+    legs: [
+      leg(M.mouth, M.feet, 'miner', 0, 18, { hide: true, face: 1 }),
+      leg(M.out, M.feet, 'miner-walk', 0.6, 0, { fps: 8 }),
+      leg(M.end - push, M.feet, 'miner-push', 3, 0, { fps: 5 }),
+      leg(M.end - push, M.feet, 'miner-wipe', 0, 4, { fps: 4 }),
+      leg(M.out, M.feet, 'miner-pull', 3.5, 0, { fps: 5, face: -1 }),
+      leg(M.mouth, M.feet, 'miner-walk', 0.6, 0, { fps: 8 }),
+      leg(M.mouth, M.feet, 'miner', 0, 8, { hide: true }),
+      leg(M.out, M.feet, 'miner-carry', 0.6, 0, { fps: 8, face: 1 }),
+      leg(M.out, M.feet, 'miner-tip', 0, 1.5, { fps: 2.7, once: true }),
+      leg(M.mouth, M.feet, 'miner-walk', 0.6, 0, { fps: 8, face: -1 }),
+      leg(M.mouth, M.feet, 'miner', 0, 6, { hide: true }),
+      leg(M.out, M.feet, 'miner-carry', 0.6, 0, { fps: 8, face: 1 }),
+      leg(M.out, M.feet, 'miner-tip', 0, 1.5, { fps: 2.7, once: true }),
+      leg(M.out, M.feet, 'miner-wipe', 0, 1.5, { fps: 4 }),
+      leg(M.mouth, M.feet, 'miner-walk', 0.6, 0, { fps: 8, face: -1 }),
+    ],
+  },
+  {
+    legs: [
+      leg(M.park, M.cart, 'cart-full', 0, 18.6, { fps: 1, face: 1 }),
+      leg(M.end, M.cart, 'cart-roll-full', 3, 0, { fps: 8 }),
+      leg(M.end, M.cart, 'cart-dump', 0, 4, {
+        fps: 1.5,
+        once: true,
+        fx: { s: 'token', kind: 'blow', every: 0.35, dx: S(8), dy: -S(14) },
+      }),
+      leg(M.park, M.cart, 'cart-roll-empty', 3.5, 0, { fps: 8 }),
+      leg(M.park, M.cart, 'cart-empty', 0, 9.2),
+      leg(M.park, M.cart, 'cart-fill', 0, 1.5, { fps: 2.7, once: true }),
+      leg(M.park, M.cart, 'cart-half', 0, 7.2),
+      leg(M.park, M.cart, 'cart-fill2', 0, 1.5, { fps: 2.7, once: true }),
+      leg(M.park, M.cart, 'cart-full', 0, 2.1, { fps: 1 }),
+    ],
+  },
+];
+const roundOf = r => Math.round(r.legs.reduce((a, l) => a + l.t + l.wait, 0) * 10) / 10;
+if (roundOf(routes[0]) !== roundOf(routes[1])) throw new Error('the miner and the cart are out of step: ' + routes.map(roundOf));
 const world = {
   file: 'clawd.png',
   px: P.PX,
@@ -1108,6 +1167,7 @@ const world = {
   props,
   drift,
   herds,
+  routes,
   events,
   shade: [
     // a grey day: a little dimmer

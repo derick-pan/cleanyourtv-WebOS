@@ -293,7 +293,7 @@ const bricks = (x0, y0, x1, y1, base, mortar, h) => {
       land.set(x, y, joint ? mortar : base);
     }
 };
-// the Token Mine: a rock outcrop with a timbered way in, rails out of it and a cart heaped with glowing tokens
+// the Token Mine: a rock outcrop with a timbered way in and rails out of it (its cart and its miner are sprites)
 reseed(21);
 const rockPts = [
   [0, 116],
@@ -416,44 +416,13 @@ land.hline(5, 29, 149, '#5e3a25');
 land.vline(17, 150, 151, '#3a3040');
 land.rect(16, 152, 3, 4, '#3a3040');
 land.rect(17, 153, 1, 2, '#ffd35a');
-// rails out along the street, and the cart
+// rails out along the street
 for (let x = 10; x <= 66; x += 4) land.vline(x, 175, 180, '#5e3a25');
 land.hline(12, 66, 176, '#a49eb4');
 land.hline(12, 66, 179, '#a49eb4');
 land.hline(12, 66, 177, '#625c72');
 land.hline(12, 66, 180, '#625c72');
-land.poly(
-  [
-    [30, 165],
-    [47, 165],
-    [45, 175],
-    [32, 175],
-  ],
-  '#6e6478'
-);
-land.hline(30, 47, 165, '#8a8098');
-land.hline(32, 45, 174, '#4a4256');
-for (const x of [33, 38, 43]) land.set(x, 169, '#4a4256');
-for (const [x, y] of [
-  [33, 162],
-  [35, 161],
-  [38, 160],
-  [41, 161],
-  [43, 162],
-  [36, 163],
-  [40, 163],
-  [44, 164],
-  [32, 164],
-  [38, 162],
-]) {
-  land.rect(x, y, 2, 2, '#ff9a3c');
-  land.set(x, y, '#ffd35a');
-}
-land.set(38, 159, '#fff2b8');
-land.disc(34.5, 176.5, 2, '#2a2230');
-land.disc(42.5, 176.5, 2, '#2a2230');
-land.set(34, 176, '#625c72');
-land.set(42, 176, '#625c72');
+// the cart is a sprite of its own now that rolls along them (things.js CART, the miner's route in index.js)
 
 // the Code Forge: an open smithy with a glowing furnace, a chimney and the anvil out front
 const F0 = G.forge[0],
@@ -1068,6 +1037,7 @@ const treeRow = (x, y) => {
   for (let j = 0; j < 8; j++) if (TREEPX.has(x + ',' + y + ',' + j)) return j;
   return -1;
 };
+// snow on the land in winter: a soft cool white, a little dimmer than paper white so it does not glare on a TV
 function snow() {
   const ground = new Pic(W, H),
     caps = new Pic(W, H);
@@ -1077,13 +1047,13 @@ function snow() {
       const l = land.get(x, y);
       if (y < G.street && l[3] && same(l, SCENERY.get(x, y))) {
         const tr = treeRow(x, y);
-        if (tr >= 0) ground.set(x, y, tr === 0 ? '#f4f8fc' : dith(x, y, 0.3) ? '#e2eaf2' : '#3a5a48');
-        else if (y >= BANK[x] || y >= HILL[x]) ground.set(x, y, dith(x, y, (y - HILL[x]) / 60) ? '#d6e0eb' : '#eef3f8');
-        else if (y >= NEAR[x] && y < NEAR[x] + 2) ground.set(x, y, '#e6edf5');
-        else if (y >= FAR[x] && y < FAR[x] + 3 && y < NEAR[x]) ground.set(x, y, y === FAR[x] ? '#ffffff' : '#e6edf5');
-      } else if (y >= G.street && y < G.front && same(l, STREET.get(x, y))) ground.set(x, y, rand() < 0.22 ? '#b9a48c' : '#e7ecf2');
+        if (tr >= 0) ground.set(x, y, tr === 0 ? '#dbe2ea' : dith(x, y, 0.3) ? '#cbd4de' : '#3a5a48');
+        else if (y >= BANK[x] || y >= HILL[x]) ground.set(x, y, dith(x, y, (y - HILL[x]) / 60) ? '#c0cad7' : '#d5dce5');
+        else if (y >= NEAR[x] && y < NEAR[x] + 2) ground.set(x, y, '#cfd7e1');
+        else if (y >= FAR[x] && y < FAR[x] + 3 && y < NEAR[x]) ground.set(x, y, y === FAR[x] ? '#e3e8ee' : '#cfd7e1');
+      } else if (y >= G.street && y < G.front && same(l, STREET.get(x, y))) ground.set(x, y, rand() < 0.22 ? '#b9a48c' : '#d0d7e0');
       else if (y >= G.front && same(l, MEADOW.get(x, y)))
-        ground.set(x, y, dith(x, y, ((y - G.front) / (H - G.front)) * 0.7) ? '#d9e2ec' : '#f1f5f9');
+        ground.set(x, y, dith(x, y, ((y - G.front) / (H - G.front)) * 0.7) ? '#c3ccd8' : '#d8dfe7');
     }
   for (const [x, y] of TUFTS) if (same(land.get(x, y), MEADOW.get(x, y))) ground.set(x, y, '#8aa070');
   // caps on what stands: the top of every roof, chimney, wall and post the sky can see (and the stage's boards)
@@ -1096,8 +1066,8 @@ function snow() {
   for (let y = 1; y < H; y++)
     for (let x = 0; x < W; x++)
       if (solid(x, y) && !solid(x, y - 1)) {
-        caps.set(x, y, '#ffffff');
-        if (solid(x, y + 1)) caps.set(x, y + 1, '#dfe8f2');
+        caps.set(x, y, '#e3e8ee');
+        if (solid(x, y + 1)) caps.set(x, y + 1, '#c8d2dd');
       }
   return { ground: boxed(ground), caps: boxed(caps) };
 }

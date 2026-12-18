@@ -213,7 +213,7 @@ const SNOWMAN = [
   ['...kkk...', '...kkk...', '..kkkkk..', '..WWWWW..', '.WWkWkWW.', '.WWWoWWW.', '..WWWWW..', '.rrrrrrrr', '..WWrWWW.',
    '.WWWWWWW.', 'WWWWkWWWW', 'WWWWWWWWW', 'WWWWkWWWW', '.WWWWWWW.', '..wwwww..'],
 ];
-const snowPal = { k: '#2a2a2a', W: '#f4f8fc', w: '#cdd8e4', o: '#f08a24', r: '#e5484d' };
+const snowPal = { k: '#2a2a2a', W: '#dbe2ea', w: '#b9c4d1', o: '#f08a24', r: '#e5484d' };
 
 // ---- days of weather: grey clouds; a puddle on the street, rings spreading in it ----
 // prettier-ignore
