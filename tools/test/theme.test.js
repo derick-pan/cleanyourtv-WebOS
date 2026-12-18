@@ -538,7 +538,18 @@ run(async () => {
             spot: { x: 100, y: 200, n: 3, act: 'cap', when: { w: ['rain', 'Bad', 'snow'] } },
             props: [{ s: 'cap' }, { s: 'nope' }],
             drift: [
-              { s: 'walk', perch: { x: -50, y: 9999, s: 'nope', fps: 0, time: [500, 0], fx: { s: 'cap', kind: 'pop' } } },
+              {
+                s: 'walk',
+                perch: {
+                  x: -50,
+                  y: 9999,
+                  s: 'nope',
+                  fps: 0,
+                  time: [500, 0],
+                  fx: { s: 'cap', kind: 'pop' },
+                  take: { s: 'nope', fps: 99, time: 0, back: [0, 9999], dazed: 'cap', say: 'nope' },
+                },
+              },
               { s: 'nope' },
             ],
             when: { h: [12, 14] },
@@ -708,11 +719,12 @@ run(async () => {
   const ev0 = wr.events[0];
   ok(
     JSON.stringify(ev0.drift[0].perch) ===
-      '{"x":-50,"y":1280,"s":"walk","fps":0.2,"time":[1,120],"fx":{"s":"cap","kind":"pop","every":2,"dx":0,"dy":0}}' &&
+      '{"x":-50,"y":1280,"s":"walk","fps":0.2,"time":[1,120],"fx":{"s":"cap","kind":"pop","every":2,"dx":0,"dy":0},' +
+        '"take":{"s":"","fps":30,"time":1,"back":[1,600],"dazed":"cap","say":""}}' &&
       ev0.drift[0].when === null &&
       wr.events[0].title === 'Fireworks and a very lon' &&
       wr.events[1].title === '',
-    "a visitor's perch and a show's name: clamped"
+    "a visitor's perch (and whom it takes) and a show's name: clamped"
   );
   ok(
     !('world' in plain) &&

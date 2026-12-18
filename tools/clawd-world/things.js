@@ -337,6 +337,66 @@ const UFO = [0, 1].map(f => {
     for (let x = 7 - (y - 4) / 2; x <= 9 + (y - 4) / 2; x++) if (dith(x, y, f ? 0.3 : 0.18)) p.set(x, y, [200, 255, 220, 140]);
   return p;
 });
+// the big saucer of the abduction (the green key): a glass dome with its little green pilot, a hull with running lights that chase
+// round (frame f), and a glowing hatch underneath; 27 x 9, its anchor the middle of the hatch
+function saucer(p, f) {
+  // the dome, and the pilot in it: a round green head with two black eyes
+  p.rect(11, 0, 5, 1, '#BFF6FA');
+  p.rect(10, 1, 7, 1, '#7FE3EE');
+  p.rect(9, 2, 9, 2, '#5EE6F0');
+  p.set(10, 1, '#E8FDFF');
+  p.set(9, 2, '#BFF6FA');
+  p.rect(12, 1, 3, 3, '#7CD36B');
+  p.set(12, 2, C.eye);
+  p.set(14, 2, C.eye);
+  p.rect(9, 3, 9, 1, '#3FB8C8');
+  // the hull: light on top, the rim with its lights, dark underneath
+  p.rect(5, 4, 17, 1, '#A7AFBF');
+  p.rect(2, 5, 23, 1, '#8A93A6');
+  p.rect(0, 6, 27, 1, '#6B7385');
+  for (let i = 0; i < 6; i++)
+    p.set(2 + i * 4 + (i > 2 ? 1 : 0), 6, (i + f) % 3 === 0 ? C.yellow : (i + f) % 3 === 1 ? '#FF6BD6' : '#6BFFB8');
+  p.rect(3, 7, 21, 1, '#4A5160');
+  p.rect(8, 8, 11, 1, '#353A47');
+  p.rect(12, 8, 3, 1, f % 2 ? '#C8FFE0' : '#8EF0C0');
+}
+const SAUCER = [0, 1, 2].map(f => {
+  const p = new Pic(27, 9);
+  saucer(p, f);
+  return p;
+});
+// the same saucer with its tractor beam on: a cone of pale green light 48 pixels down to a pool of light on the ground, rings
+// rising up through it and sparks in it (4 frames); the one it takes stands in the pool and rises behind the light
+const BEAM_H = 48;
+const SAUCER_BEAM = [0, 1, 2, 3].map(f => {
+  const p = new Pic(27, 9 + BEAM_H);
+  for (let k = 0; k < BEAM_H; k++) {
+    const y = 9 + k,
+      hw = 2 + Math.round((k * 10) / (BEAM_H - 1)),
+      ring = (k + f * 3) % 12 < 2;
+    for (let x = 13 - hw; x <= 13 + hw; x++) {
+      const edge = x === 13 - hw || x === 13 + hw,
+        core = Math.abs(x - 13) <= hw / 3,
+        a = edge ? 175 : ring ? 150 : core ? 115 : 90;
+      p.set(x, y, ring || edge ? [215, 255, 190, a] : [160, 255, 185, a]);
+    }
+  }
+  // sparks drifting up in the light
+  for (let i = 0; i < 7; i++) {
+    const k = (i * 17 + (BEAM_H - 1) - f * 4) % BEAM_H,
+      hw = 1 + Math.round((k * 10) / (BEAM_H - 1)),
+      x = 13 + (((i * 7) % (2 * hw + 1)) - hw);
+    p.set(x, 9 + k, [240, 255, 245, 220]);
+  }
+  // the pool of light on the ground
+  for (let x = 0; x < 27; x++) {
+    const d = Math.abs(x - 13);
+    if (d <= 13) p.set(x, 9 + BEAM_H - 1, [215, 255, 190, d > 11 ? 90 : 170]);
+    if (d <= 10) p.set(x, 9 + BEAM_H - 2, [215, 255, 190, 60]);
+  }
+  saucer(p, f % 3);
+  return p;
+});
 // a deer peeking out from behind a bush on the hill, then gone (after clawd-sidekick's)
 const DEER = [];
 for (let k = 0; k < 48; k += 3) {
@@ -731,6 +791,8 @@ module.exports = {
   MINI_CHEER,
   palPics,
   UFO,
+  SAUCER,
+  SAUCER_BEAM,
   DEER,
   burst,
   RAINCLOUD,
